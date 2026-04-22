@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AssignMate - Student Planner</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  background: linear-gradient(to right, #4facfe, #00f2fe);
+}
+
+header {
+  background: #1e3c72;
+  color: white;
+  padding: 20px;
+  text-align: center;
+}
+
+.container {
+  max-width: 900px;
+  margin: 20px auto;
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+input, button, select {
+  padding: 10px;
+  margin: 5px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+button {
+  background: #1e3c72;
+  color: white;
+  border: none;
+}
+
+button:hover {
+  background: #2a5298;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+  text-align: center;
+}
+
+th {
+  background: #1e3c72;
+  color: white;
+}
+
+.done {
+  text-decoration: line-through;
+  color: gray;
+  background: #d4edda;
+}
+
+.late {
+  background: #f8d7da;
+}
+
+@media (max-width: 600px) {
+  input, button {
+    width: 100%;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>AssignMate</h1>
+  <p>Your Smart School Planner</p>
+</header>
+
+<div class="container">
+
+<h2>Add Assignment</h2>
+<input type="text" id="class" placeholder="Class">
+<input type="text" id="assignment" placeholder="Assignment">
+<input type="date" id="dueDate">
+<button onclick="addTask()">Add</button>
+
+<h3>View</h3>
+<select id="filter" onchange="renderTasks()">
+  <option value="all">All</option>
+  <option value="week">This Week</option>
+</select>
+
+<h2>Your Planner</h2>
+<table id="plannerTable">
+  <tr>
+    <th>Class</th>
+    <th>Assignment</th>
+    <th>Due Date</th>
+    <th>Done</th>
+    <th>Delete</th>
+  </tr>
+</table>
+
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+function saveTasks() {
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function addTask() {
+  let className = document.getElementById("class").value;
+  let assignment = document.getElementById("assignment").value;
+  let dueDate = document.getElementById("dueDate").value;
+
+  if (!className || !assignment || !dueDate) {
+    alert("Fill everything out");
+    return;
+  }
+
+  tasks.push({ className, assignment, dueDate, done: false });
+  saveTasks();
+  renderTasks();
+
+  document.getElementById("class").value = "";
+  document.getElementById("assignment").value = "";
+  document.getElementById("dueDate").value = "";
+}
+
+function isThisWeek(dateStr) {
+  let today = new Date();
+  let taskDate = new Date(dateStr);
+  let start = new Date(today);
+  start.setDate(today.getDate() - today.getDay());
+  let end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  return taskDate >= start && taskDate <= end;
+}
+
+function renderTasks() {
+  let table = document.getElementById("plannerTable");
+  table.innerHTML = `
+    <tr>
+      <th>Class</th>
+      <th>Assignment</th>
+      <th>Due Date</th>
+      <th>Done</th>
+      <th>Delete</th>
+    </tr>`;
+
+  let filter = document.getElementById("filter").value;
+
+  tasks.forEach((task, index) => {
+    if (filter === "week" && !isThisWeek(task.dueDate)) return;
+
+    let row = table.insertRow();
+    let today = new Date().toISOString().split("T")[0];
+
+    if (!task.done && task.dueDate < today) row.classList.add("late");
+    if (task.done) row.classList.add("done");
+
+    row.insertCell(0).innerText = task.className;
+    row.insertCell(1).innerText = task.assignment;
+    row.insertCell(2).innerText = task.dueDate;
+
+    let checkCell = row.insertCell(3);
+    let checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = task.done;
+    checkbox.onclick = () => {
+      task.done = !task.done;
+      saveTasks();
+      renderTasks();
+    };
+    checkCell.appendChild(checkbox);
+
+    let delCell = row.insertCell(4);
+    let delBtn = document.createElement("button");
+    delBtn.innerText = "X";
+    delBtn.onclick = () => {
+      tasks.splice(index, 1);
+      saveTasks();
+      renderTasks();
+    };
+    delCell.appendChild(delBtn);
+  });
+}
+
+renderTasks();
+</script>
+
+</body>
+</html>
